@@ -114,6 +114,14 @@ export const CHIP_GW_ADDED = [
 /** Yearly gain in chip FLOP/s per watt used to project power from compute. */
 export const EFFICIENCY_GAIN = 1.35;
 
+// The quotation under "Project origins". Leave STROSS_PASSAGE empty to show the
+// one-line quotation from chapter 3. To show a longer passage instead, paste it
+// here verbatim (the novel is published under CC BY-NC-ND: unaltered, credited,
+// non-commercial) and set the chapter it comes from.
+export const STROSS_PASSAGE = '';
+export const STROSS_PASSAGE_CHAPTER = 2;
+export const STROSS_TEXT_URL = 'https://www.antipope.org/charlie/blog-static/fiction/accelerando/accelerando.html';
+
 export const SOURCES = [
   { name: 'Epoch AI, AI chip sales dataset', note: 'H100-equivalents and chip power sold per quarter, by designer', url: 'https://epoch.ai/data/ai-chip-sales' },
   { name: 'Epoch AI, “AI computing capacity additions” (Oct 2026)', note: '2.5× a year since 2024', url: 'https://epoch.ai/data-insights/ai-computing-capacity-additions-doubling' },

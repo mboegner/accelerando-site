@@ -90,14 +90,14 @@ const field = mountField($('field'), {
 });
 
 function renderHero(snap, brain) {
-  const births = perSecond(snap.birthsPerSecond);
-  const equivalents = perSecond(snap.siliconBrainsPerSecond);
+  // The headline states the verdict for the chosen estimate, so it changes
+  // wording, not just numbers, when chips lead, trail or tie.
+  const r = snap.ratio;
   const h1 = $('headline');
-  h1.replaceChildren(
-    `${births} births a second. `,
-    node('em', null, `${equivalents} ${Number(equivalents) === 1 ? 'brain’s' : 'brains’'}`),
-    ' worth of new chips.',
-  );
+  const em = document.createElement('em');
+  if (r >= 1.15) { em.textContent = times(r); h1.replaceChildren(em, ' more computing power is now manufactured than born'); }
+  else if (r > 0.87) { em.textContent = 'manufactured'; h1.replaceChildren('As much computing power is now ', em, ' as born'); }
+  else { em.textContent = times(1 / r); h1.replaceChildren(em, ' more computing power is still born than manufactured'); }
 
   const other = D.BRAINS.find((b) => b.id === (brain.flops <= 1e14 ? 'e15' : 'e14'));
   const otherSnap = model.snapshot(NOW, other.flops, state.scenario);
@@ -105,6 +105,7 @@ function renderHero(snap, brain) {
     ? `the ${brain.name.toLowerCase()} of Carlsmith’s range`
     : `${brain.name}’s estimate`;
   $('dek').replaceChildren(
+    `Each second about ${perSecond(snap.birthsPerSecond)} babies are born and new chips add ${perSecond(snap.siliconBrainsPerSecond)} brains’ worth of computing. `,
     `The chip figure includes AI accelerators and chips in consumer devices. It assumes ${pow(brain.flops)} floating-point operations per second (FLOP/s) per brain, based on ${brainSource}. `,
     `At ${other.name}’s ${pow(other.flops)} FLOP/s, the same hardware adds `,
     node('b', null, `${perSecond(otherSnap.siliconBrainsPerSecond)} brain equivalents a second`),
@@ -265,6 +266,7 @@ function renderCharts(snap, brain) {
     snap.stockCrossing == null
       ? ` The chip total stays lower through ${model.horizon} in this scenario.`
       : ` The totals ${crossed(snap.stockCrossing, 'matched', 'match')} in this scenario.`,
+    ` “In service” means every chip sold in the last ${D.LIFE_YEARS} years, the working life assumed here.`,
   ]);
 
   const wNow = model.siliconPowerFlow(NOW, sc), bNow = model.brainPowerFlow(NOW);
@@ -284,7 +286,7 @@ function renderVerdicts() {
   const sc = state.scenario;
   const [low, high] = D.BRAIN_RANGE;
   $('range-intro').textContent =
-    `Published estimates span a factor of ${(high / low).toLocaleString('en-US')}. Select a row to apply that estimate across the page.`;
+    `It depends on what a brain is worth, and published estimates span a factor of ${(high / low).toLocaleString('en-US')}. Each row gives two dates for one estimate. Select a row to apply it across the page.`;
   const box = $('verdicts');
   const focused = [...box.children].indexOf(document.activeElement);
   box.textContent = '';
@@ -309,8 +311,9 @@ function renderVerdicts() {
     if (f != null && f <= RANGE[1]) node('i', 'verdict-dot flow', null, track).style.left = pos(f);
     if (s != null && s <= RANGE[1]) node('i', 'verdict-dot stock', null, track).style.left = pos(s);
     const read = node('div', 'verdict-read', null, row);
-    read.append('Annual: ', node('b', null, when(f)), ' · In service: ', node('b', null, when(s)));
-    row.setAttribute('aria-label', `${pow(b.flops)} FLOP/s, ${b.name}. New chips match newborn brains ${whenIn(f)}. Chips in service match all living brains ${whenIn(s)}.`);
+    node('div', null, 'Per year: ', read).append(node('b', null, when(f)));
+    node('div', null, 'In total: ', read).append(node('b', null, when(s)));
+    row.setAttribute('aria-label', `${pow(b.flops)} FLOP/s, ${b.name}. A year’s new chips match that year’s newborn brains ${whenIn(f)}. All working chips match everyone alive ${whenIn(s)}.`);
   }
   if (focused >= 0) box.children[focused]?.focus();
   const axis = $('verdict-axis');
@@ -320,13 +323,23 @@ function renderVerdicts() {
   for (let y = 2025; y <= RANGE[1]; y += 5) node('span', null, String(y), ticks).style.left = pos(y);
   node('div', null, null, axis);
 
+  // The heading states the spread: the earliest and latest yearly crossing.
+  const earliest = firsts[0], latest = firsts.at(-1);
+  let title = 'The crossing date depends on the brain';
+  if (earliest != null && earliest <= NOW) {
+    if (latest == null) title = `Already crossed, or not before ${model.horizon}`;
+    else if (latest <= NOW) title = 'Already crossed, on every estimate';
+    else title = `Already crossed, or ${Math.round(latest - NOW)} years away`;
+  }
+  $('range-title').textContent = title;
+
   const steps = [];
   for (let i = 1; i < firsts.length; i++) {
     if (firsts[i] != null && firsts[i - 1] != null && !beforeData(firsts[i - 1])) steps.push(firsts[i] - firsts[i - 1]);
   }
   const p = $('range-take');
   p.textContent = steps.length
-    ? `In this scenario, a tenfold increase in the brain estimate moves the annual crossing ${Math.round(Math.min(...steps))} to ${Math.round(Math.max(...steps))} years later. The vertical line marks today.`
+    ? `In this scenario, a tenfold increase in the brain estimate moves the per-year crossing ${Math.round(Math.min(...steps))} to ${Math.round(Math.max(...steps))} years later. The vertical line marks today.`
     : 'The vertical line marks today.';
 }
 
@@ -386,8 +399,17 @@ function renderMethod(snap) {
 
   const lineage = $('lineage');
   lineage.textContent = '';
-  const q = node('blockquote', null, '“Most of the thinking power on the planet is now manufactured rather than born.”', lineage);
-  node('footer', null, 'Charles Stross, Accelerando (2005)', q);
+  // The owner can paste a longer passage into STROSS_PASSAGE; until then the
+  // single line is shown and the earlier passage is described.
+  const passage = D.STROSS_PASSAGE.trim();
+  const q = node('blockquote', passage ? 'long' : null, passage || '“Most of the thinking power on the planet is now manufactured rather than born.”', lineage);
+  node('footer', null, `Charles Stross, Accelerando (2005), chapter ${passage ? D.STROSS_PASSAGE_CHAPTER : 3}`, q);
+  const earlier = node('p', 'takeaway', null, lineage);
+  const text = node('a', null, 'free to read online', null); text.href = D.STROSS_TEXT_URL; text.rel = 'noopener';
+  earlier.append(
+    'An earlier passage, in chapter 2, makes the comparison this page charts. Stross counts the babies born in a day and the microprocessors made in a day, puts each at about 10²³ MIPS, and says that within ten months most new computing power will be “machine-hosted”. ',
+    'About a decade after that, in his telling, the solar system’s thinking mass passes one MIPS per gram. The novel is ', text, '.',
+  );
   const p = node('p', 'takeaway', null, lineage);
   const foom = node('a', null, 'foom.ist', null); foom.href = 'https://foom.ist/'; foom.rel = 'noopener';
   p.append('The site takes its name from Stross’s novel and builds on the comparison at ', foom, '.');
