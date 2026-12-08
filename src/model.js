@@ -34,19 +34,24 @@ export function decimalYear(date) {
  *
  * data = {
  *   births:      [[year, births that year]],
- *   population:  [[year, people alive at mid-year]],
- *   silicon:     [[year, FLOP/s added that year]]   measured or estimated history
- *   scenarios:   { id: { start, long, fade } }      yearly growth multiple after the last anchor:
- *                                                   long + (start - long) * fade^k in year k
+ *   population:  [[year, people alive]],
+ *   ai:          [[year, FLOP/s of AI accelerators added that year]]
+ *   consumer:    { added: [[year, FLOP/s of phones, PCs and consoles added]], growth }
+ *                growth is the yearly multiple after the last anchor
+ *   scenarios:   { id: { start, long, fade } }   yearly multiple of AI output after the last anchor:
+ *                                                long + (start - long) * fade^k in year k
  *   lifeYears:   years a chip stays in service
- *   brainWatts, power: { added: [[year, GW of chips added]], efficiencyGain }
+ *   brainWatts, power: { added: [[year, GW of AI chips added]], efficiencyGain }
  * }
+ *
+ * "Silicon" is AI accelerators plus consumer devices. The watts lens is AI chips only.
  */
 export function createModel(data) {
   const mid = (rows) => rows.map(([y, v]) => [y + 0.5, v]);
   const births = mid(data.births);
   const population = mid(data.population);
-  const lastYear = data.silicon.at(-1)[0];
+  const lastYear = data.ai.at(-1)[0];
+  const horizon = data.horizon ?? 2060;
 
   function extend(history, scenario, untilYear) {
     const rows = history.map((r) => r.slice());
@@ -59,24 +64,37 @@ export function createModel(data) {
     return mid(rows);
   }
 
-  const horizon = data.horizon ?? 2060;
-  const siliconSeries = {};
-  for (const [id, s] of Object.entries(data.scenarios)) siliconSeries[id] = extend(data.silicon, s, horizon);
+  const aiSeries = {};
+  for (const [id, s] of Object.entries(data.scenarios)) aiSeries[id] = extend(data.ai, s, horizon);
+  const consumerSeries = data.consumer
+    ? extend(data.consumer.added, { start: data.consumer.growth, long: data.consumer.growth, fade: 1 }, horizon)
+    : null;
   const powerHistory = data.power ? mid(data.power.added) : null;
+
+  /** First moment with measured AI chip sales; crossings are searched from here. */
+  const start = aiSeries[Object.keys(aiSeries)[0]][0][0];
+  const earliest = Math.min(start, consumerSeries ? consumerSeries[0][0] : start);
 
   const birthsPerYear = (t) => interp(births, t);
   const people = (t) => interp(population, t);
 
-  /** FLOP/s of silicon switched on per year, at time t. */
-  function siliconFlow(t, scenario) {
-    const series = siliconSeries[scenario];
-    if (t < series[0][0]) return 0;
-    return interp(series, t, { log: true });
+  /** FLOP/s of AI accelerators switched on per year, at time t. */
+  function aiFlow(t, scenario) {
+    const series = aiSeries[scenario];
+    return t < series[0][0] ? 0 : interp(series, t, { log: true });
   }
+
+  /** FLOP/s of phones, PCs and consoles switched on per year, at time t. */
+  function consumerFlow(t) {
+    return !consumerSeries || t < consumerSeries[0][0] ? 0 : interp(consumerSeries, t, { log: true });
+  }
+
+  /** FLOP/s of all counted silicon switched on per year, at time t. */
+  const siliconFlow = (t, scenario) => aiFlow(t, scenario) + consumerFlow(t);
 
   /** FLOP/s of silicon in service at time t: everything added in the last lifeYears. */
   function siliconStock(t, scenario, life = data.lifeYears) {
-    const from = Math.max(t - life, siliconSeries[scenario][0][0]);
+    const from = Math.max(t - life, earliest);
     if (t <= from) return 0;
     const steps = Math.max(8, Math.ceil((t - from) * 8));
     const h = (t - from) / steps;
@@ -104,15 +122,16 @@ export function createModel(data) {
     return null;
   }
 
-  const first = siliconSeries[Object.keys(siliconSeries)[0]][0][0];
-
-  /** When new silicon per year first matched new brains per year. */
+  /**
+   * When new silicon per year first matched new brains per year. A result equal
+   * to `start` means it had already happened when the measured series begins.
+   */
   const flowCrossing = (flops, scenario) =>
-    crossing((t) => siliconFlow(t, scenario), (t) => brainFlow(t, flops), first, horizon);
+    crossing((t) => siliconFlow(t, scenario), (t) => brainFlow(t, flops), start, horizon);
 
   /** When silicon in service first matches every living brain. */
   const stockCrossing = (flops, scenario) =>
-    crossing((t) => siliconStock(t, scenario), (t) => brainStock(t, flops), first + 1, horizon);
+    crossing((t) => siliconStock(t, scenario), (t) => brainStock(t, flops), start, horizon);
 
   /** The numbers the hero shows for one moment. */
   function snapshot(t, flops, scenario) {
@@ -122,6 +141,8 @@ export function createModel(data) {
       birthsPerSecond: birthsPerYear(t) / SECONDS_PER_YEAR,
       siliconBrainsPerSecond: silicon / flops / SECONDS_PER_YEAR,
       siliconFlow: silicon,
+      aiFlow: aiFlow(t, scenario),
+      consumerFlow: consumerFlow(t),
       brainFlow: brains,
       ratio: silicon / brains,
       siliconBrainsPerYear: silicon / flops,
@@ -135,19 +156,19 @@ export function createModel(data) {
 
   // The watts lens needs no estimate of what a brain computes.
   const brainPowerFlow = (t) => (birthsPerYear(t) * data.brainWatts) / 1e9;          // GW added per year
-  // Measured chip power to the last anchor; after it, power follows compute,
-  // discounted by the yearly gain in FLOP/s per watt.
+  // Measured AI chip power to the last anchor; after it, power follows AI
+  // compute, discounted by the yearly gain in FLOP/s per watt.
   function siliconPowerFlow(t, scenario) {
     if (!powerHistory || t < powerHistory[0][0]) return 0;
     const [lastT, lastGW] = powerHistory.at(-1);
     if (t <= lastT) return interp(powerHistory, t, { log: true });
-    const growth = siliconFlow(t, scenario) / siliconFlow(lastT, scenario);
+    const growth = aiFlow(t, scenario) / aiFlow(lastT, scenario);
     return (lastGW * growth) / data.power.efficiencyGain ** (t - lastT);
   }
 
   return {
-    lastYear, horizon, birthsPerYear, people, siliconFlow, siliconStock, brainFlow, brainStock,
-    flowCrossing, stockCrossing, snapshot, brainPowerFlow, siliconPowerFlow, crossing,
+    lastYear, horizon, start, birthsPerYear, people, aiFlow, consumerFlow, siliconFlow, siliconStock,
+    brainFlow, brainStock, flowCrossing, stockCrossing, snapshot, brainPowerFlow, siliconPowerFlow, crossing,
   };
 }
 
