@@ -441,6 +441,7 @@ blockquote footer { font-family: var(--font-body); font-size: 0.84rem; color: va
   .pulse { animation: none; }
 }
 section.block { scroll-margin-top: 118px; }
-blockquote.long { font-size: 1.05rem; line-height: 1.5; white-space: pre-line; max-width: 70ch; }
+blockquote.long { font-size: clamp(1.08rem, 1.5vw, 1.3rem); line-height: 1.5; white-space: pre-line; max-width: 64ch; }
+#lineage { margin-top: 1rem; }
 .verdict-read div { white-space: nowrap; }
 @media (max-width: 720px) { .verdict-read { display: flex; flex-wrap: wrap; gap: 0 1rem; } }

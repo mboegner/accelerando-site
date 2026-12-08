@@ -114,11 +114,17 @@ export const CHIP_GW_ADDED = [
 /** Yearly gain in chip FLOP/s per watt used to project power from compute. */
 export const EFFICIENCY_GAIN = 1.35;
 
-// The quotation under "Project origins". Leave STROSS_PASSAGE empty to show the
-// one-line quotation from chapter 3. To show a longer passage instead, paste it
-// here verbatim (the novel is published under CC BY-NC-ND: unaltered, credited,
-// non-commercial) and set the chapter it comes from.
-export const STROSS_PASSAGE = '';
+// The passage shown in the "Origin" section, supplied by the site owner. The
+// bracketed words are the owner's insertion. The novel is published under
+// CC BY-NC-ND, so quote it unaltered and credited. If this is emptied, the page
+// falls back to the one-line quotation from chapter 3.
+export const STROSS_PASSAGE = `Welcome to the [second decade of the] early twenty-first century, human.
+
+It’s night in Milton Keynes, sunrise in Hong Kong. Moore’s Law rolls inexorably on, dragging humanity toward the uncertain future. The planets of the solar system have a combined mass of approximately 2×10²⁷ kilograms.
+
+Around the world, laboring women produce forty-five thousand babies a day, representing 10²³ MIPS of processing power. Also around the world, fab lines casually churn out thirty million microprocessors a day, representing 10²³ MIPS.
+
+In another ten months, most of the MIPS being added to the solar system will be machine-hosted for the first time. About ten years after that, the solar system’s installed processing power will nudge the critical 1 MIPS per gram threshold—one million instructions per second per gram of matter. After that, singularity—a vanishing point beyond which extrapolating progress becomes meaningless. The time remaining before the intelligence spike is down to single-digit years . . .`;
 export const STROSS_PASSAGE_CHAPTER = 2;
 export const STROSS_TEXT_URL = 'https://www.antipope.org/charlie/blog-static/fiction/accelerando/accelerando.html';
 

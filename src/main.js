@@ -399,17 +399,12 @@ function renderMethod(snap) {
 
   const lineage = $('lineage');
   lineage.textContent = '';
-  // The owner can paste a longer passage into STROSS_PASSAGE; until then the
-  // single line is shown and the earlier passage is described.
+  // Shown openly, not inside a collapsed menu (the owner asked for this).
   const passage = D.STROSS_PASSAGE.trim();
   const q = node('blockquote', passage ? 'long' : null, passage || '“Most of the thinking power on the planet is now manufactured rather than born.”', lineage);
-  node('footer', null, `Charles Stross, Accelerando (2005), chapter ${passage ? D.STROSS_PASSAGE_CHAPTER : 3}`, q);
-  const earlier = node('p', 'takeaway', null, lineage);
-  const text = node('a', null, 'free to read online', null); text.href = D.STROSS_TEXT_URL; text.rel = 'noopener';
-  earlier.append(
-    'An earlier passage, in chapter 2, makes the comparison this page charts. Stross counts the babies born in a day and the microprocessors made in a day, puts each at about 10²³ MIPS, and says that within ten months most new computing power will be “machine-hosted”. ',
-    'About a decade after that, in his telling, the solar system’s thinking mass passes one MIPS per gram. The novel is ', text, '.',
-  );
+  const credit = node('footer', null, `Charles Stross, Accelerando (2005), chapter ${passage ? D.STROSS_PASSAGE_CHAPTER : 3}. `, q);
+  const text = node('a', null, 'Free to read online', credit); text.href = D.STROSS_TEXT_URL; text.rel = 'noopener';
+  credit.append(' under a Creative Commons BY-NC-ND licence.');
   const p = node('p', 'takeaway', null, lineage);
   const foom = node('a', null, 'foom.ist', null); foom.href = 'https://foom.ist/'; foom.rel = 'noopener';
   p.append('The site takes its name from Stross’s novel and builds on the comparison at ', foom, '.');
