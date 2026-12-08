@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="deepfield">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accelerando: silicon and human brains, coming online</title>
+  <meta name="description" content="How much computing power is switched on each year in new chips, compared with the brains of the children born that year. A live estimate with the assumptions on show.">
+  <meta property="og:title" content="Accelerando: silicon and human brains, coming online">
+  <meta property="og:description" content="New chips against newborn brains: how much thinking power each adds to the world every year.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://accelerando.mattboegner.com/">
+  <meta name="theme-color" content="#07080d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080d'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%23d9853b'/%3E%3Ccircle cx='21' cy='16' r='5' fill='%234f9bf5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>
+    // Apply the saved or linked theme before first paint.
+    (function () {
+      var ids = ['deepfield', 'broadsheet', 'terminal', 'manual', 'riso'];
+      var t = new URLSearchParams(location.search).get('theme');
+      try { if (ids.indexOf(t) < 0) t = localStorage.getItem('accelerando-theme'); } catch (e) {}
+      if (ids.indexOf(t) >= 0) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="wordmark" href="#top">Accelerando</a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#flow">Each year</a>
+        <a href="#range">The range</a>
+        <a href="#stock">In total</a>
+        <a href="#watts">In watts</a>
+        <a href="#method">Method</a>
+      </nav>
+      <span class="theme-name" id="theme-name"></span>
+      <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="label"><i class="pulse"></i><span id="asof">Live estimate</span></div>
+      <div class="hero-head">
+        <h1 id="headline">Silicon and human brains, coming online</h1>
+        <p class="dek" id="dek"></p>
+      </div>
+
+      <div class="field">
+        <div class="field-canvas">
+          <canvas id="field" aria-hidden="true"></canvas>
+          <div class="field-divider"></div>
+          <div class="label field-tag left"><i></i>Born</div>
+          <div class="label field-tag right">Switched on<i></i></div>
+        </div>
+        <div class="field-counts">
+          <div class="field-count"><span id="count-human">0</span><small>babies born since you opened this page</small></div>
+          <div class="field-count right"><span id="count-silicon">0</span><small id="count-silicon-sub">brains’ worth of AI chips switched on since you opened this page</small></div>
+        </div>
+      </div>
+      <p class="field-note" id="field-note"></p>
+
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <div class="controls" id="controls">
+      <div class="wrap">
+        <div class="control">
+          <span class="label" id="brain-label">One brain, in FLOP/s</span>
+          <div class="seg" id="brain-seg" role="group" aria-labelledby="brain-label"></div>
+        </div>
+        <div class="control">
+          <span class="label" id="growth-label">Chip growth from here</span>
+          <div class="seg" id="growth-seg" role="group" aria-labelledby="growth-label"></div>
+        </div>
+      </div>
+    </div>
+    <p class="wrap control-hint" id="control-hint"></p>
+
+    <section class="block wrap" id="flow">
+      <div class="block-head">
+        <div>
+          <div class="label">Coming online each year</div>
+          <h2 id="flow-title">New chips against newborn brains</h2>
+        </div>
+        <p>Computing power added in one year, in floating-point operations per second (FLOP/s). The shaded band is the range of serious estimates for the brains born that year.</p>
+      </div>
+      <div class="card"><div id="chart-flow"></div></div>
+      <p class="takeaway" id="flow-take"></p>
+    </section>
+
+    <section class="block wrap" id="range">
+      <div class="block-head">
+        <div>
+          <div class="label">The range</div>
+          <h2>The date depends on what a brain is worth</h2>
+        </div>
+        <p>Serious estimates of what a brain computes differ by a factor of ten thousand. Each row takes one estimate and shows when silicon passes it. Select a row to use it everywhere on the page.</p>
+      </div>
+      <div class="card">
+        <div class="chart-legend">
+          <span class="chart-key"><i class="verdict-dot flow" style="position:static;margin:0"></i><span>New chips per year pass new brains per year</span></span>
+          <span class="chart-key"><i class="verdict-dot stock" style="position:static;margin:0"></i><span>Chips in service pass every living brain</span></span>
+        </div>
+        <div class="verdicts" id="verdicts"></div>
+        <div class="verdict-axis" id="verdict-axis"></div>
+      </div>
+      <p class="takeaway" id="range-take"></p>
+    </section>
+
+    <section class="block wrap" id="stock">
+      <div class="block-head">
+        <div>
+          <div class="label">In total</div>
+          <h2 id="stock-title">Everything switched on, against everyone alive</h2>
+        </div>
+        <p>All the AI chips still in service against the brains of every living person. This is the larger milestone, and it is still ahead.</p>
+      </div>
+      <div class="card"><div id="chart-stock"></div></div>
+      <p class="takeaway" id="stock-take"></p>
+    </section>
+
+    <section class="block wrap" id="watts">
+      <div class="block-head">
+        <div>
+          <div class="label">In watts</div>
+          <h2 id="watts-title">The same race, measured at the plug</h2>
+        </div>
+        <p>A brain runs on about 20 watts. This comparison needs no opinion about what a brain computes: it counts only the electricity each side draws.</p>
+      </div>
+      <div class="card"><div id="chart-watts"></div></div>
+      <p class="takeaway" id="watts-take"></p>
+    </section>
+
+    <section class="block wrap" id="method">
+      <div class="block-head">
+        <div>
+          <div class="label">Method</div>
+          <h2>How to read this</h2>
+        </div>
+      </div>
+      <div class="prose" id="prose"></div>
+
+      <div class="sources">
+        <details>
+          <summary>Assumptions <span id="assumptions-note"></span></summary>
+          <div class="inner"><table id="assumptions"></table></div>
+        </details>
+        <details>
+          <summary>Data sources <span id="sources-note"></span></summary>
+          <div class="inner"><ul id="sources"></ul></div>
+        </details>
+        <details>
+          <summary>Where the idea comes from</summary>
+          <div class="inner" id="lineage"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span id="foot-updated"></span>
+      <span>The comparison is symbolic. A chip and a brain do different work, and no number here measures intelligence.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
