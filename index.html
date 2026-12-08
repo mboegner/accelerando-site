@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Accelerando: silicon and human brains, coming online</title>
-  <meta name="description" content="How much computing power is switched on each year in new chips, compared with the brains of the children born that year. A live estimate with the assumptions on show.">
-  <meta property="og:title" content="Accelerando: silicon and human brains, coming online">
-  <meta property="og:description" content="New chips against newborn brains: how much thinking power each adds to the world every year.">
+  <title>Accelerando | New chips and newborn brains</title>
+  <meta name="description" content="Compare the computing power of newly manufactured chips with estimates for newborn brains. Change the brain estimate to see when the lines cross.">
+  <meta property="og:title" content="Accelerando | New chips and newborn brains">
+  <meta property="og:description" content="Compare the computing power of newly manufactured chips with estimates for newborn brains.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://accelerando.mattboegner.com/">
   <meta name="theme-color" content="#07080d">
@@ -44,7 +44,7 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="label"><i class="pulse"></i><span id="asof">Live estimate</span></div>
       <div class="hero-head">
-        <h1 id="headline">Silicon and human brains, coming online</h1>
+        <h1 id="headline">New chips and newborn brains</h1>
         <p class="dek" id="dek"></p>
       </div>
 
@@ -53,11 +53,11 @@
           <canvas id="field" aria-hidden="true"></canvas>
           <div class="field-divider"></div>
           <div class="label field-tag left"><i></i>Born</div>
-          <div class="label field-tag right">Switched on<i></i></div>
+          <div class="label field-tag right">Manufactured<i></i></div>
         </div>
         <div class="field-counts">
-          <div class="field-count"><span id="count-human">0</span><small>babies born since you opened this page</small></div>
-          <div class="field-count right"><span id="count-silicon">0</span><small id="count-silicon-sub">brains’ worth of chips switched on since you opened this page</small></div>
+          <div class="field-count"><span id="count-human">0</span><small>estimated births</small></div>
+          <div class="field-count right"><span id="count-silicon">0</span><small>brain equivalents from new chips</small></div>
         </div>
       </div>
       <p class="field-note" id="field-note"></p>
@@ -82,10 +82,10 @@
     <section class="block wrap" id="flow">
       <div class="block-head">
         <div>
-          <div class="label">Coming online each year</div>
-          <h2 id="flow-title">New chips against newborn brains</h2>
+          <div class="label">Each year</div>
+          <h2 id="flow-title">New chips and newborn brains</h2>
         </div>
-        <p>Computing power added in one year, in floating-point operations per second (FLOP/s): AI accelerators plus phones, PCs and consoles. The shaded band is the range of serious estimates for the brains born that year.</p>
+        <p>Annual additions in FLOP/s, including AI accelerators and chips in consumer devices. The shaded band shows the range of estimates for newborn brains.</p>
       </div>
       <div class="card"><div id="chart-flow"></div></div>
       <p class="takeaway" id="flow-take"></p>
@@ -95,14 +95,14 @@
       <div class="block-head">
         <div>
           <div class="label">The range</div>
-          <h2>The date depends on what a brain is worth</h2>
+          <h2>When do the lines cross?</h2>
         </div>
-        <p>Serious estimates of what a brain computes differ by a factor of ten thousand. Each row takes one estimate and shows when silicon passes it. Select a row to use it everywhere on the page.</p>
+        <p id="range-intro"></p>
       </div>
       <div class="card">
         <div class="chart-legend">
-          <span class="chart-key"><i class="verdict-dot flow" style="position:static;margin:0"></i><span>New chips per year pass new brains per year</span></span>
-          <span class="chart-key"><i class="verdict-dot stock" style="position:static;margin:0"></i><span>Chips in service pass every living brain</span></span>
+          <span class="chart-key"><i class="verdict-dot flow" style="position:static;margin:0"></i><span>New chips match newborn brains</span></span>
+          <span class="chart-key"><i class="verdict-dot stock" style="position:static;margin:0"></i><span>Chips in service match all living brains</span></span>
         </div>
         <div class="verdicts" id="verdicts"></div>
         <div class="verdict-axis" id="verdict-axis"></div>
@@ -114,9 +114,9 @@
       <div class="block-head">
         <div>
           <div class="label">In total</div>
-          <h2 id="stock-title">Everything switched on, against everyone alive</h2>
+          <h2 id="stock-title">Chips in service and all living brains</h2>
         </div>
-        <p>Every chip still in service, in data centres, phones, PCs and consoles, against the brains of every living person. This is the larger milestone.</p>
+        <p>Total computing power in FLOP/s. The chip total includes AI accelerators and chips in consumer devices.</p>
       </div>
       <div class="card"><div id="chart-stock"></div></div>
       <p class="takeaway" id="stock-take"></p>
@@ -126,9 +126,9 @@
       <div class="block-head">
         <div>
           <div class="label">In watts</div>
-          <h2 id="watts-title">The same race, measured at the plug</h2>
+          <h2 id="watts-title">Rated chip power and brain power</h2>
         </div>
-        <p>A brain runs on about 20 watts. This comparison needs no opinion about what a brain computes: it counts only the electricity that new AI chips and new brains draw.</p>
+        <p id="watts-intro"></p>
       </div>
       <div class="card"><div id="chart-watts"></div></div>
       <p class="takeaway" id="watts-take"></p>
@@ -137,15 +137,14 @@
     <section class="block wrap" id="method">
       <div class="block-head">
         <div>
-          <div class="label">Method</div>
-          <h2>How to read this</h2>
+          <h2>Data and assumptions</h2>
         </div>
       </div>
       <div class="prose" id="prose"></div>
 
       <div class="sources">
         <details>
-          <summary>Assumptions <span id="assumptions-note"></span></summary>
+          <summary>Assumptions</summary>
           <div class="inner"><table id="assumptions"></table></div>
         </details>
         <details>
@@ -153,7 +152,7 @@
           <div class="inner"><ul id="sources"></ul></div>
         </details>
         <details>
-          <summary>Where the idea comes from</summary>
+          <summary>Project origins</summary>
           <div class="inner" id="lineage"></div>
         </details>
       </div>
@@ -163,7 +162,6 @@
   <footer class="foot">
     <div class="wrap">
       <span id="foot-updated"></span>
-      <span>The comparison is symbolic. A chip and a brain do different work, and no number here measures intelligence.</span>
     </div>
   </footer>
 

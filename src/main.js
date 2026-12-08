@@ -90,35 +90,31 @@ const field = mountField($('field'), {
 });
 
 function renderHero(snap, brain) {
-  const r = snap.ratio;
+  const births = perSecond(snap.birthsPerSecond);
+  const equivalents = perSecond(snap.siliconBrainsPerSecond);
   const h1 = $('headline');
-  h1.textContent = '';
-  const em = document.createElement('em');
-  if (r >= 1.15) { em.textContent = times(r); h1.append(em, ' more computing power is now manufactured than born'); }
-  else if (r > 0.87) { h1.append('As much computing power is now ', em, ' as born'); em.textContent = 'manufactured'; }
-  else { em.textContent = times(1 / r); h1.append(em, ' more computing power is still born than manufactured'); }
+  h1.replaceChildren(
+    `${births} births a second. `,
+    node('em', null, `${equivalents} ${Number(equivalents) === 1 ? 'brain’s' : 'brains’'}`),
+    ' worth of new chips.',
+  );
 
-  // The dek states the assumption and, always, the estimate that disagrees.
   const other = D.BRAINS.find((b) => b.id === (brain.flops <= 1e14 ? 'e15' : 'e14'));
   const otherSnap = model.snapshot(NOW, other.flops, state.scenario);
-  const wattsRatio = model.siliconPowerFlow(NOW, state.scenario) / model.brainPowerFlow(NOW);
-  const dek = $('dek');
-  dek.textContent = '';
-  dek.append(
-    `Every second about ${perSecond(snap.birthsPerSecond)} babies are born. In that second, new chips worth `,
-    node('b', null, `${perSecond(snap.siliconBrainsPerSecond)} brains`),
-    ` are switched on, if a brain runs at ${pow(brain.flops)} operations a second (${brain.name === 'Low end' || brain.name === 'High end' ? `the ${brain.name.toLowerCase()} of serious estimates` : `${brain.name}’s estimate`}). `,
-    otherSnap.ratio >= 1
-      ? `At ${other.name}’s ${pow(other.flops)}, chips ${crossed(otherSnap.flowCrossing, 'passed births', 'pass births')}. `
-      : `At ${other.name}’s ${pow(other.flops)}, chips are at ${percent(otherSnap.ratio)} of births and ${crossed(otherSnap.flowCrossing, 'crossed', 'cross')}. `,
-    `Counted in watts, chips lead ${times(wattsRatio)}.`,
+  const brainSource = brain.id === 'e13' || brain.id === 'e17'
+    ? `the ${brain.name.toLowerCase()} of Carlsmith’s range`
+    : `${brain.name}’s estimate`;
+  $('dek').replaceChildren(
+    `The chip figure includes AI accelerators and chips in consumer devices. It assumes ${pow(brain.flops)} floating-point operations per second (FLOP/s) per brain, based on ${brainSource}. `,
+    `At ${other.name}’s ${pow(other.flops)} FLOP/s, the same hardware adds `,
+    node('b', null, `${perSecond(otherSnap.siliconBrainsPerSecond)} brain equivalents a second`),
+    '.',
   );
 
   secondsRates = { human: snap.birthsPerSecond, silicon: snap.siliconBrainsPerSecond };
   const unit = field.setRates(secondsRates);
   $('field-note').textContent =
-    `Each dot is ${unit === 1 ? 'one brain’s' : `${unit} brains’`} worth of computing arriving (${pow(brain.flops)} FLOP/s each): births on the left, new chips on the right. ` +
-    `A dot fades after 14 seconds, so the busier side is the faster one.`;
+    `Each dot represents ${unit === 1 ? 'one birth or one brain equivalent' : `${unit} births or ${unit} brain equivalents`}. Counters run at estimated rates.`;
 
   const kpis = $('kpis');
   kpis.textContent = '';
@@ -128,16 +124,16 @@ function renderHero(snap, brain) {
     node('div', 'kpi-value', value, t);
     node('div', 'kpi-sub', sub, t);
   };
-  tile('Born', people(snap.birthsPerYear), `brains a year, ${perSecond(snap.birthsPerSecond)} a second`);
-  tile('Switched on', people(snap.siliconBrainsPerYear),
-    `brains’ worth of chips a year at ${pow(brain.flops)} FLOP/s each. ${percent(snap.aiFlow / snap.siliconFlow)} is AI accelerators; the rest is phones, PCs and consoles`);
-  tile('In watts', times(wattsRatio),
-    `new chips draw ${model.siliconPowerFlow(NOW, state.scenario).toFixed(0)} GW a year, newborn brains ${model.brainPowerFlow(NOW).toFixed(1)} GW. No brain estimate needed.`);
-  tile(`Second opinion: ${pow(other.flops)}`,
+  const chipPower = model.siliconPowerFlow(NOW, state.scenario);
+  const brainPower = model.brainPowerFlow(NOW);
+  tile('Births', people(snap.birthsPerYear), 'births worldwide per year');
+  tile('Chips manufactured', people(snap.siliconBrainsPerYear),
+    `brain equivalents per year. AI accelerators account for ${percent(snap.aiFlow / snap.siliconFlow)} of that capacity.`);
+  tile('Rated AI chip power', times(chipPower / brainPower),
+    `the power estimated for newborn brains. A year’s AI chip output totals ${chipPower.toFixed(0)} GW.`);
+  tile(`At ${pow(other.flops)} FLOP/s per brain`,
     otherSnap.ratio >= 1 ? times(otherSnap.ratio) : percent(otherSnap.ratio),
-    otherSnap.ratio >= 1
-      ? `chips over births at ${other.name}’s estimate; ${crossed(otherSnap.flowCrossing)}`
-      : `of births at ${other.name}’s estimate; ${crossed(otherSnap.flowCrossing)}`);
+    `${otherSnap.ratio < 1 ? 'of ' : ''}the computing power estimated for newborn brains. Annual chip capacity ${crossed(otherSnap.flowCrossing, 'matched births', 'matches births')}.`);
 }
 
 // ---------- controls ----------
@@ -192,7 +188,7 @@ function chartSpecs(snap, brain) {
     yFormat: (v) => sci(v), yTick: (v) => `10${sup(Math.round(Math.log10(v)))}`,
     tableCaption: `Computing power added per year, in FLOP/s, with one brain at ${pow(brain.flops)} FLOP/s`,
     series: [
-      { id: 'silicon', name: 'New chips: AI accelerators, phones, PCs, consoles', short: 'New chips', color: C_SILICON, solidUntil: cut, points: sample((t) => model.siliconFlow(t, sc), flowFrom, flowTo) },
+      { id: 'silicon', name: 'New chips in AI accelerators and consumer devices', short: 'New chips', color: C_SILICON, solidUntil: cut, points: sample((t) => model.siliconFlow(t, sc), flowFrom, flowTo) },
       { id: 'human', name: `Newborn brains at ${pow(brain.flops)}`, short: 'Newborn brains', color: C_HUMAN, solidUntil: cut, points: sample((t) => model.brainFlow(t, brain.flops), flowFrom, flowTo) },
     ],
     band: {
@@ -200,11 +196,12 @@ function chartSpecs(snap, brain) {
       lo: sample((t) => model.brainFlow(t, lo), flowFrom, flowTo), hi: sample((t) => model.brainFlow(t, hi), flowFrom, flowTo),
     },
     marks: snap.flowCrossing && snap.flowCrossing > flowFrom
-      ? [{ x: snap.flowCrossing, y: model.brainFlow(snap.flowCrossing, brain.flops), label: `Chips pass births, ${describeYear(snap.flowCrossing)}` }] : [],
+      ? [{ x: snap.flowCrossing, y: model.brainFlow(snap.flowCrossing, brain.flops), label: `Chips match births, ${describeYear(snap.flowCrossing)}` }] : [],
     tipExtra: (t) => {
       const r = model.siliconFlow(t, sc) / model.brainFlow(t, brain.flops);
       const ai = percent(model.aiFlow(t, sc) / model.siliconFlow(t, sc));
-      return `${r >= 1 ? `Chips add ${times(r)} what births add` : `Chips add ${percent(r)} of what births add`}. AI accelerators are ${ai} of new chips.`;
+      const share = r >= 1 ? times(r) : `${percent(r)} of`;
+      return `New chips add ${share} the estimated compute of newborn brains. AI accelerators account for ${ai} of new chip capacity.`;
     },
   };
 
@@ -212,17 +209,17 @@ function chartSpecs(snap, brain) {
   const stock = {
     x: [stockFrom, stockTo], now: NOW, log: true, unit: 'FLOP/s',
     yFormat: (v) => sci(v), yTick: flow.yTick,
-    tableCaption: `Computing power in existence, in FLOP/s, with one brain at ${pow(brain.flops)} FLOP/s`,
+    tableCaption: `Total computing power in FLOP/s, with one brain at ${pow(brain.flops)} FLOP/s`,
     series: [
       { id: 'silicon', name: 'Chips in service', color: C_SILICON, solidUntil: cut, points: sample((t) => model.siliconStock(t, sc), stockFrom, stockTo) },
-      { id: 'human', name: `Everyone alive at ${pow(brain.flops)}`, short: 'Everyone alive', color: C_HUMAN, solidUntil: cut, points: sample((t) => model.brainStock(t, brain.flops), stockFrom, stockTo) },
+      { id: 'human', name: `Living brains at ${pow(brain.flops)}`, short: 'Living brains', color: C_HUMAN, solidUntil: cut, points: sample((t) => model.brainStock(t, brain.flops), stockFrom, stockTo) },
     ],
     band: {
-      name: `Everyone alive, ${pow(lo)} to ${pow(hi)}`, color: C_HUMAN,
+      name: `Living brains, ${pow(lo)} to ${pow(hi)}`, color: C_HUMAN,
       lo: sample((t) => model.brainStock(t, lo), stockFrom, stockTo), hi: sample((t) => model.brainStock(t, hi), stockFrom, stockTo),
     },
     marks: snap.stockCrossing && snap.stockCrossing > stockFrom
-      ? [{ x: snap.stockCrossing, y: model.brainStock(snap.stockCrossing, brain.flops), label: `Chips match all of us, ${describeYear(snap.stockCrossing)}` }] : [],
+      ? [{ x: snap.stockCrossing, y: model.brainStock(snap.stockCrossing, brain.flops), label: `Totals match, ${describeYear(snap.stockCrossing)}` }] : [],
     tipExtra: (t) => {
       const r = model.siliconStock(t, sc) / model.brainStock(t, brain.flops);
       return r >= 1 ? `Chips: ${times(r)} all living brains` : `Chips: ${percent(r)} of all living brains`;
@@ -234,15 +231,15 @@ function chartSpecs(snap, brain) {
   const watts = {
     x: [wFrom, wTo], now: NOW, log: false, unit: 'GW added per year',
     yFormat: (v) => `${v.toFixed(1)} GW`, yTick: (v) => String(v),
-    tableCaption: 'Power draw added per year, in gigawatts',
+    tableCaption: 'Rated AI chip power and estimated brain power added per year, in gigawatts',
     series: [
       { id: 'silicon', name: 'New AI chips (rated power)', short: 'New AI chips', color: C_SILICON, solidUntil: cut, points: sample((t) => model.siliconPowerFlow(t, sc), wFrom, wTo) },
-      { id: 'human', name: 'Newborn brains at 20 W', short: 'Newborn brains', color: C_HUMAN, solidUntil: cut, points: sample((t) => model.brainPowerFlow(t), wFrom, wTo) },
+      { id: 'human', name: `Newborn brains at ${D.BRAIN_WATTS} W`, short: 'Newborn brains', color: C_HUMAN, solidUntil: cut, points: sample((t) => model.brainPowerFlow(t), wFrom, wTo) },
     ],
-    marks: wattsCross && wattsCross > wFrom ? [{ x: wattsCross, y: model.brainPowerFlow(wattsCross), label: `Chips pass births, ${describeYear(wattsCross)}` }] : [],
-    tipExtra: (t) => `Chips draw ${times(model.siliconPowerFlow(t, sc) / model.brainPowerFlow(t))} what births draw`,
+    marks: wattsCross && wattsCross > wFrom ? [{ x: wattsCross, y: model.brainPowerFlow(wattsCross), label: `Power matches, ${describeYear(wattsCross)}` }] : [],
+    tipExtra: (t) => `Rated AI chip power is ${times(model.siliconPowerFlow(t, sc) / model.brainPowerFlow(t))} the estimated power of newborn brains`,
   };
-  return { flow, stock, watts, wattsCross };
+  return { flow, stock, watts };
 }
 
 function renderCharts(snap, brain) {
@@ -253,27 +250,29 @@ function renderCharts(snap, brain) {
     charts.flow.update(specs.flow); charts.stock.update(specs.stock); charts.watts.update(specs.watts);
   }
   const sc = state.scenario;
-  const [lo, hi] = D.BRAIN_RANGE;
 
   const aiOverConsumer = model.crossing((t) => model.aiFlow(t, sc), (t) => model.consumerFlow(t), model.start, model.horizon);
   const take = (id, parts) => { const p = $(id); p.textContent = ''; p.append(...parts); };
+  const flowShare = snap.ratio >= 1 ? times(snap.ratio) : `${percent(snap.ratio)} of`;
   take('flow-take', [
-    node('b', null, snap.ratio >= 1
-      ? `At ${pow(brain.flops)} FLOP/s a brain, yearly chip output ${crossed(snap.flowCrossing, 'passed yearly births', 'passes yearly births')} and now runs at ${times(snap.ratio)} it.`
-      : `At ${pow(brain.flops)} FLOP/s a brain, yearly chip output is ${percent(snap.ratio)} of yearly births and ${crossed(snap.flowCrossing, 'passed them', 'passes them')}.`),
-    ` AI accelerators are ${percent(snap.aiFlow / snap.siliconFlow)} of new chips by computing power, having passed phones, PCs and consoles combined ${whenIn(aiOverConsumer)}. The band is why this is an estimate: at ${pow(lo)} the lines ${crossed(model.flowCrossing(lo, sc), 'crossed', 'cross')}; at ${pow(hi)} they ${crossed(model.flowCrossing(hi, sc), 'crossed', 'cross').replace(/^does not cross/, 'do not cross')}.`,
+    node('b', null, `At ${pow(brain.flops)} FLOP/s per brain, new chips add ${flowShare} the estimated compute of newborn brains.`),
+    ` AI accelerators ${crossed(aiOverConsumer, 'overtook consumer devices', 'overtake consumer devices')} in annual compute additions.`,
   ]);
 
   const stockShare = snap.siliconStock / snap.brainStock;
   take('stock-take', [
-    node('b', null, `Chips in service now equal about ${people(snap.siliconStock / brain.flops)} brains at ${pow(brain.flops)}, or ${percent(stockShare)} of the ${people(model.people(NOW))} people alive.`),
-    ` On this path they match all of us ${whenIn(snap.stockCrossing)}. Chips are assumed to retire after ${D.LIFE_YEARS} years.`,
+    node('b', null, `Chips in service have the estimated compute of about ${people(snap.siliconStock / brain.flops)} brains, or ${percent(stockShare)} of the total for all living brains.`),
+    snap.stockCrossing == null
+      ? ` The chip total stays lower through ${model.horizon} in this scenario.`
+      : ` The totals ${crossed(snap.stockCrossing, 'matched', 'match')} in this scenario.`,
   ]);
 
   const wNow = model.siliconPowerFlow(NOW, sc), bNow = model.brainPowerFlow(NOW);
+  $('watts-intro').textContent =
+    `For each year, the chart compares the rated power of newly manufactured AI chips with an allowance of ${D.BRAIN_WATTS} watts per birth.`;
   take('watts-take', [
-    node('b', null, `AI chips are being switched on at ${wNow.toFixed(0)} GW a year, ${times(wNow / bNow)} the ${bNow.toFixed(1)} GW of the brains being born.`),
-    ` Chips passed births on this measure in ${describeYear(specs.wattsCross)}. This is the AI chips’ rated power only: the data centres around them draw roughly twice as much, and phones, PCs and consoles are not counted here.`,
+    node('b', null, `At current rates, a year’s AI chip output totals ${wNow.toFixed(0)} GW of rated power, compared with ${bNow.toFixed(1)} GW for newborn brains.`),
+    ' Facility power also includes cooling and other equipment.',
   ]);
 }
 
@@ -283,6 +282,9 @@ const RANGE = [2022, 2052];
 
 function renderVerdicts() {
   const sc = state.scenario;
+  const [low, high] = D.BRAIN_RANGE;
+  $('range-intro').textContent =
+    `Published estimates span a factor of ${(high / low).toLocaleString('en-US')}. Select a row to apply that estimate across the page.`;
   const box = $('verdicts');
   const focused = [...box.children].indexOf(document.activeElement);
   box.textContent = '';
@@ -307,8 +309,8 @@ function renderVerdicts() {
     if (f != null && f <= RANGE[1]) node('i', 'verdict-dot flow', null, track).style.left = pos(f);
     if (s != null && s <= RANGE[1]) node('i', 'verdict-dot stock', null, track).style.left = pos(s);
     const read = node('div', 'verdict-read', null, row);
-    read.append('Births: ', node('b', null, when(f)), ' · all of us: ', node('b', null, when(s)));
-    row.setAttribute('aria-label', `${pow(b.flops)} FLOP/s, ${b.name}. New chips pass births ${whenIn(f)}; chips in service pass all living brains ${whenIn(s)}.`);
+    read.append('Annual: ', node('b', null, when(f)), ' · In service: ', node('b', null, when(s)));
+    row.setAttribute('aria-label', `${pow(b.flops)} FLOP/s, ${b.name}. New chips match newborn brains ${whenIn(f)}. Chips in service match all living brains ${whenIn(s)}.`);
   }
   if (focused >= 0) box.children[focused]?.focus();
   const axis = $('verdict-axis');
@@ -323,11 +325,9 @@ function renderVerdicts() {
     if (firsts[i] != null && firsts[i - 1] != null && !beforeData(firsts[i - 1])) steps.push(firsts[i] - firsts[i - 1]);
   }
   const p = $('range-take');
-  p.textContent = '';
-  p.append(
-    node('b', null, `At the low end of the range new chips passed new brains ${whenIn(firsts[0])}; at the high end they ${firsts.at(-1) != null && firsts.at(-1) <= NOW ? 'did' : 'do'} so ${whenIn(firsts.at(-1))}.`),
-    steps.length ? ` Each tenfold increase in the brain estimate delays the date by ${Math.round(Math.min(...steps))} to ${Math.round(Math.max(...steps))} years: fewer while chip output is multiplying fast, more as the multiple eases. The vertical line is today.` : '',
-  );
+  p.textContent = steps.length
+    ? `In this scenario, a tenfold increase in the brain estimate moves the annual crossing ${Math.round(Math.min(...steps))} to ${Math.round(Math.max(...steps))} years later. The vertical line marks today.`
+    : 'The vertical line marks today.';
 }
 
 // ---------- method ----------
@@ -342,19 +342,17 @@ function renderMethod(snap) {
   };
   const [lo, hi] = D.BRAIN_RANGE;
   const defaultBrain = D.BRAINS.find((b) => b.id === D.DEFAULT_BRAIN);
-  const e15 = model.snapshot(NOW, 1e15, state.scenario);
-  col('What is compared', [
-    [node('b', null, 'Born: '), `the ${people(snap.birthsPerYear)} children born this year, each credited with one brain at the chosen estimate.`],
-    [node('b', null, 'Switched on: '), `the AI accelerators sold this year, which Epoch AI counts in H100-equivalents, converted at ${sci(D.FLOPS_PER_H100E, 2)} FLOP/s each (16-bit), plus the phones, PCs, graphics cards, consoles and tablets sold, at their peak graphics rating.`],
-    [`The device figure is this site’s own estimate, units shipped times a typical chip, and is good to about a third either way. It rates devices at 32-bit and AI chips at 16-bit, so the two are not strictly like for like.`],
+  col('What counts', [
+    [`We estimate AI chip manufacturing from Epoch AI’s sales data. Each H100-equivalent contributes ${sci(D.FLOPS_PER_H100E, 2)} FLOP/s at 16-bit precision.`],
+    ['For phones, PCs, graphics cards, consoles and tablets, we multiply shipments by a typical chip’s peak 32-bit graphics performance. The resulting estimate has a margin of roughly one third in either direction.'],
   ]);
-  col('Why the answer is a range', [
-    [`Estimates of what a brain computes run from ${pow(lo)} to ${pow(hi)} FLOP/s in Joseph Carlsmith’s 2020 review, which judged ${pow(1e15)} more likely than not to be enough.`],
-    [`This page opens at ${defaultBrain.name}’s ${pow(defaultBrain.flops)}, where chips already lead. At ${pow(1e15)} they are at ${percent(e15.ratio)} of births and ${crossed(e15.flowCrossing, 'crossed', 'cross')}. The watts chart needs no brain estimate at all.`],
+  col('Brain estimates', [
+    [`One brain equivalent is the computing power assigned to one brain at the selected FLOP/s estimate. We multiply that estimate by annual births or by the total population, depending on the chart.`],
+    [`Joseph Carlsmith’s 2020 review gives a range of ${pow(lo)} to ${pow(hi)} FLOP/s. The page opens at ${defaultBrain.name}’s estimate of ${pow(defaultBrain.flops)} FLOP/s.`],
   ]);
-  col('What this is not', [
-    ['A FLOP is not a thought, and nothing here measures intelligence. A brain takes about 25 years to finish wiring and then runs for decades on 20 watts; a chip is retired after about five years.'],
-    [`Everything right of today’s line is a scenario, not a forecast. Chip output rises every year in all three; they differ in how fast the yearly multiple keeps easing. AI chip sales are measured to mid-2026 and the second half is estimated from Epoch’s trend.`],
+  col('Service life and projections', [
+    [`The in-service total includes the last ${D.LIFE_YEARS} years of chip output.`],
+    ['Epoch AI’s sales data runs through mid-2026. We use its trend to estimate the rest of that year, then project chip output using the selected growth scenario.'],
   ]);
 
   const rows = [
@@ -375,7 +373,6 @@ function renderMethod(snap) {
   for (const h of ['Assumption', 'Value', 'Basis']) node('th', null, h, head);
   const body = node('tbody', null, null, table);
   for (const r of rows) { const tr = node('tr', null, null, body); r.forEach((c) => node('td', null, c, tr)); }
-  $('assumptions-note').textContent = `${rows.length} numbers drive everything above`;
 
   const list = $('sources');
   list.textContent = '';
@@ -393,11 +390,10 @@ function renderMethod(snap) {
   node('footer', null, 'Charles Stross, Accelerando (2005)', q);
   const p = node('p', 'takeaway', null, lineage);
   const foom = node('a', null, 'foom.ist', null); foom.href = 'https://foom.ist/'; foom.rel = 'noopener';
-  p.append('Stross wrote that line as fiction. This page asks when it becomes true. It reworks the comparison made by ', foom,
-    ' with data to late 2026. Earlier versions of the idea: Moravec (1998) and Kurzweil (2001) on one machine against one brain, and Hilbert and López (2011), who measured all the world’s general-purpose computers in 2007 at 6.4 × 10¹⁸ instructions a second.');
+  p.append('The site takes its name from Stross’s novel and builds on the comparison at ', foom, '.');
 
   const checked = new Date(`${D.DATA_AS_OF}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('foot-updated').textContent = `Data checked ${checked}. Chip sales measured to mid-2026.`;
+  $('foot-updated').textContent = `Data checked ${checked}.`;
   $('asof').textContent = `Live estimate · data checked ${checked}`;
 }
 
